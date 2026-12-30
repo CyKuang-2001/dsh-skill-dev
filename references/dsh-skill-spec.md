@@ -24,12 +24,12 @@ DSH 的 filesystem provider 只承认两种形态，且**只扫描技能根目�
 | 500 | `user-agents` | `<agentsHome>/skills` |
 | 600 | `bundled` | 随包目录（`bundledSkillDir` / `DSH_BUNDLED_SKILL_DIR`） |
 
-`projectRoot` 为最近含 `.git` 的祖先目录，找不到则用当前 cwd。WorkBuddy 的用户技能目录对应 `user-*` 层级（如 `~/.workbuddy/skills`）。
+`projectRoot` 为最近含 `.git` 的祖先目录，找不到则用当前 cwd。`dshHome` 默认 `~/.dsh`（`$DSH_HOME` 覆盖），`agentsHome` 默认 `~/.agents`（`$DSH_AGENTS_HOME` 覆盖）。其它 harness 的用户技能目录（如 Claude Code `~/.claude/skills`、Codex `~/.codex/skills`、WorkBuddy `~/.workbuddy/skills`）不属 DSH 原生发现根，需借助 `customSkillDirs` 或对应宿主加载。
 
 ## 2. 身份与命名（硬约束）
 
 - **name 正则**：`^[a-z0-9]+(?:-[a-z0-9]+)*$`（kebab-case，小写字母/数字，单连字符分隔）。不匹配 → 文件被忽略（`ignored: invalid skill name`）。
-- **三处强绑定（WorkBuddy 平台惯例）**：`目录名 == SKILL.md frontmatter name == 注册库 skills.name`。改名必须三处同步，否则 DSH 能加载、但平台按注册名找不到或覆盖错对象。
+- **目录包一致性（DSH 硬约束）**：provider 以目录名定位、以 frontmatter `name` 校验，故 `目录名 == SKILL.md frontmatter name` 必须相等；若宿主另有注册库（如 WorkBuddy 的 `skills.name`），则 `目录名 == name == 注册名` 三处同步，否则 DSH 能加载、但宿主按注册名找不到或覆盖错对象。
 - 目录包中，**provider 以目录名定位、以 frontmatter name 校验**：二者不一致时，注册/加载语义易错位——保持严格相等。
 
 ## 3. Frontmatter 结构（决定"能否被发现"）
@@ -51,7 +51,7 @@ DSH 解析规则（`parseFrontmatter`）逐条对应：
 - `whenToUse`：**驼峰**。DSH 源码读取的键名是 `whenToUse`；写成 `when-to-use`/`when_to_use` 不会被读取（静默忽略）。值须是字符串，非字符串会使候选被判为非法定义。
 - `metadata`：对象（`Record<string, unknown>`），非对象则被丢弃。供 provider 侧元数据用。
 - `disable-model-invocation` / `user-invocable`：调用策略，见 §4。
-- 其他键：DSH 不消费，但不报错（如 `version` / `author` / `license` 等可留作平台/人读元数据）。**注意**：`skill-creator` 约定新技能可带 `agent_created: true`，便于后续用 `skill_manage` 修改删除。
+- 其他键：DSH 不消费，但不报错（如 `version` / `author` / `license` 等可留作宿主/人读元数据；某些宿主另有约定如 `agent_created`，仅对该宿主有意义，DSH 本身不读取）。
 
 ## 4. 调用策略（invocation policy）
 
@@ -85,9 +85,9 @@ DSH 解析规则（`parseFrontmatter`）逐条对应：
   ```
 - **资源基底（resourceBase）**：目录包 = 技能自身目录；扁平 `.md` = 其所在根目录。正文里引用 `scripts/xxx.py`、`references/xxx.md` 等相对路径时，模型据此解析。→ **正文必须用相对路径引用包内资源**，不要写死绝对路径。
 
-## 6. 脚本与资源约定（WorkBuddy DSH 技能惯例）
+## 6. 脚本与资源约定（DSH 技能惯例）
 
-- 脚本驱动型：`SKILL.md` 描述入口与参数，真活在 `scripts/*.py`；宿主用原生 `bash(command, description)` 在 Runtime 容器执行。
+- 脚本驱动型：`SKILL.md` 描述入口与参数，真活在 `scripts/*.py`；宿主用原生 shell 在 Runtime 容器执行。
 - **优先标准库**，无第三方依赖 → 免 pip 安装、跨环境可跑；确需三方依赖时在 `交付说明.md` 声明并确认容器可用。
 - **无密钥**：密钥走环境变量 / 宿主注入，绝不写进 SKILL.md、脚本或交付包。
 - 产物目录读 `OUTPUT_DIR`（宿主注入）或显式 `--out`，不写死任何项目路径。

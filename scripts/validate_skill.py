@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""DSH/WorkBuddy 技能包规范校验器（含 --fix 自动修复）。
+"""DSH 技能包规范校验器（含 --fix 自动修复）。
 
-校验对象是「DSH 发现语义下能否被加载」+「WorkBuddy 平台三处名称绑定惯例」，
+校验对象是「DSH 发现语义下能否被加载」+「目录名 == frontmatter name 一致性」，
 规则来源：deepseek-harness packages/skill/{skill,skill-filesystem,tool-skill} 源码。
 
 用法：
@@ -15,7 +15,7 @@
 检查项（H=硬失败，S=软告警；括号内为 DSH 源码后果）：
     H1 技能文件不存在（DSH 静默跳过无 SKILL.md 的目录）
     H2 首行不是 '---' / frontmatter 未闭合     H3 YAML 非法或非键值映射
-    H4 缺 name 或非 kebab-case                 H5 目录名 ≠ frontmatter name（三处绑定）
+    H4 缺 name 或非 kebab-case                 H5 目录名 ≠ frontmatter name（一致性）
     H6 缺 description                          H7 驼峰废弃键（DSH 抛 unsupported 整文件忽略）
     H8 调用键值非合法布尔（DSH 抛 TypeError）  H9 scripts/*.py 语法错误
     S1 description>500（目录截断）  S2 调用键 truthy 值  S3 whenToUse 键形错（解析的是驼峰）
@@ -25,7 +25,7 @@
 
 退出码（硬信号）：
     0  全部通过（允许软告警；--strict 下软告警也计入失败）
-    1  存在硬失败（DSH 会忽略该技能，或平台绑定被破坏）
+    1  存在硬失败（DSH 会忽略该技能，或目录名/name 一致性被破坏）
     2  用法错误 / 路径不存在 / 目标下没有可发现的技能
     --fix 自动修复安全项（仅改 SKILL.md frontmatter，不动文件/目录名），修复后重新校验。
 
@@ -306,12 +306,12 @@ def validate_skill(path: Path):
     elif len(body) > BODY_SOFT_LIMIT:
         issues.append(_soft("S5", f"正文约 {len(body)} 字符（>{BODY_SOFT_LIMIT}），建议把细节拆到 references/ 按需读取", str(skill_file)))
 
-    # ---- H5 目录名 == frontmatter name（平台绑定惯例） ----
+    # ---- H5 目录名 == frontmatter name（DSH 目录包一致性） ----
     dir_name = path.name if kind == "directory" else path.stem
     if name and SKILL_NAME_RE.match(name) and not SKILL_NAME_RE.match(dir_name):
-        issues.append(_hard("H5", f"目录/文件名 {dir_name!r} 不是 kebab-case，无法与 name 构成三处绑定", str(path)))
+        issues.append(_hard("H5", f"目录/文件名 {dir_name!r} 不是 kebab-case，无法与 frontmatter name 保持一致", str(path)))
     elif name and SKILL_NAME_RE.match(name) and dir_name != name and SKILL_NAME_RE.match(dir_name):
-        issues.append(_hard("H5", f"目录名 {dir_name!r} ≠ frontmatter name {name!r}（平台惯例：目录名=注册名=name 三处一致，改名须同步）", str(path)))
+        issues.append(_hard("H5", f"目录名 {dir_name!r} ≠ frontmatter name {name!r}（DSH 目录包要求目录名 == name；若有注册库，改名须三处同步）", str(path)))
 
     # ---- S6 引用资源存在性（相对技能目录 base 解析，复刻 resourceBase 语义） ----
     ref_pat = re.compile(r"(?:^|[\s`\"'(=])(?:<[^>]*>)?((?:scripts|references|assets|templates|playbooks)/[\w./一-鿿-]+)")
@@ -505,11 +505,11 @@ def apply_fixes(raw: str, fm: dict, split: dict, name, dir_name, kind):
             if ch:
                 applied.append({"code": "F3", "message": f"{wrong} → whenToUse（DSH 只解析驼峰键）"})
 
-    # F5 优先：目录名合法且与 name 不一致 → name := 目录名（目录是平台注册基准）
+    # F5 优先：目录名合法且与 name 不一致 → name := 目录名（DSH provider 以目录名定位）
     if kind == "directory" and SKILL_NAME_RE.match(dir_name) and name and name != dir_name:
         fm_text, ch = _replace_fm_line(fm_text, "name", None, dir_name)
         if ch:
-            applied.append({"code": "F5", "message": f"frontmatter name 对齐目录名 → {dir_name}（若注册库另有记录，需同步）"})
+            applied.append({"code": "F5", "message": f"frontmatter name 对齐目录名 → {dir_name}（若宿主有注册库记录，需同步）"})
     # F4：name 非法 kebab → slug 化
     elif name and not SKILL_NAME_RE.match(name):
         slug = re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", name.lower())).strip("-")
@@ -554,7 +554,7 @@ def run_one(path: Path, do_fix: bool):
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description="DSH/WorkBuddy 技能包规范校验器")
+    parser = argparse.ArgumentParser(description="DSH 技能包规范校验器")
     parser.add_argument("paths", nargs="+", help="技能目录 / 扁平 .md / 技能根目录")
     parser.add_argument("--json", action="store_true", help="输出 JSON（供程序消费）")
     parser.add_argument("--fix", action="store_true", help="自动修复可安全修复项（仅改 SKILL.md frontmatter，不改文件名/目录名）")

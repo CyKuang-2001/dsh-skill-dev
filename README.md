@@ -15,12 +15,25 @@
 
 ## 安装
 
-把本技能目录（或下发的 zip 解压出的 `dsh-skill-dev/` 目录）放到 DSH 的技能发现根之一：
+本技能面向 DSH 开发，把本技能目录（或 zip 解压出的 `dsh-skill-dev/` 目录）放到 **DSH 的技能发现根**之一即可。DSH 的 filesystem provider 按 rank 扫描以下目录（重名时 rank 小者胜出，依据 `packages/skill/skill-filesystem/src/discover.ts`）：
 
-- 用户级：`~/.workbuddy/skills/dsh-skill-dev/`（或 `~/.dsh/skills/`）
-- 项目级：`<project>/.dsh/skills/`
+| Rank | 发现根 | 级别 |
+|---|---|---|
+| 100 | `<projectRoot>/.dsh/skills/` | 项目级（最高优先） |
+| 200 | `<projectRoot>/.agents/skills/` | 项目级（兼容层） |
+| 400 | `~/.dsh/skills/`（或 `$DSH_HOME/skills/`） | 用户级 |
+| 500 | `~/.agents/skills/`（或 `$DSH_AGENTS_HOME/skills/`） | 用户级（兼容层） |
 
-目录名必须保持 `dsh-skill-dev`，与 `SKILL.md` frontmatter 的 `name` 及注册库三处一致。加载后在对话里说「帮我开发一个 XX 技能」或「把某个技能迁成 DSH 格式」即可触发；也可 `/dsh-skill-dev` 显式调用。
+目录名必须保持 `dsh-skill-dev`，与 `SKILL.md` frontmatter 的 `name` 一致（DSH 目录包一致性硬约束；若宿主另有注册库，则目录名 / frontmatter name / 注册名三处同步）。加载后在对话里说「帮我开发一个 XX 技能」或「把某个技能迁成 DSH 格式」即可触发；也可显式调用。
+
+**其它常用 harness 的技能目录**（本技能产出的 `SKILL.md` 包形态通用，如需用于这些宿主，放到对应目录；具体支持与字段以各 harness 当前版本为准）：
+
+| Harness | 用户级 | 项目级 |
+|---|---|---|
+| Claude Code | `~/.claude/skills/` | `<project>/.claude/skills/` |
+| Codex | `~/.codex/skills/` | `<project>/.codex/skills/` |
+| Cursor | — | `<project>/.cursor/rules/`（`.mdc` 规则，非 SKILL.md 技能包） |
+| WorkBuddy | `~/.workbuddy/skills/` | `<project>/.workbuddy/skills/` |
 
 依赖：Python 3.12+，脚本以标准库为主；`validate_skill.py` 对 PyYAML 做可选导入（没装则降级内置子集解析器）。**无需 pip 安装、无需密钥、离线可用**。
 
@@ -89,5 +102,5 @@ dsh-skill-dev/
 1. 校验规则基于 DSH v0.3.0-rc.1，引擎处于开发者预览期可能破坏兼容，上游升级后需重核上述三处源码。
 2. 内置 YAML 子集解析器不覆盖复杂 YAML（锚点、多文档、流式集合），此类 frontmatter 建议装 PyYAML 复跑。
 3. 绝对路径 / 密钥检测为启发式正则，存在漏报可能，不能替代人工安全审查。
-4. `--fix` 只改 `SKILL.md` 的 frontmatter，不做目录改名、不动正文；改名涉及注册库三处同步，需人工确认。
+4. `--fix` 只改 `SKILL.md` 的 frontmatter，不做目录改名、不动正文；改名涉及目录名 / name / 注册名三处同步，需人工确认。
 5. 校验器只做静态规范校验，不启动 DSH 实例验证真实加载，交付前仍须按 checklist 冒烟一次真实触发路径。

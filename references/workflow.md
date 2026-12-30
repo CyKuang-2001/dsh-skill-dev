@@ -97,7 +97,7 @@ forge-<name>/
 
 ## 阶段 6：用户测试 → 🚪G3
 
-**动作**：指导用户实测——把 `<name>/` 复制到 `~/.workbuddy/skills/`（或直接指向工作目录），给出 3-5 条试用话术（从 01-requirements.md 触发语料取）+ 预期表现。请用户试用后反馈。
+**动作**：指导用户实测——把 `<name>/` 复制到 DSH 发现根 `~/.dsh/skills/` 或项目 `.dsh/skills/`（或直接指向工作目录），给出 3-5 条试用话术（从 01-requirements.md 触发语料取）+ 预期表现。请用户试用后反馈。
 
 **迭代**：反馈→修改→重测；每轮修改记录进 05-test-report.md 的「用户测试轮次」节。**G3 通过 = 用户明确确认技能表现符合预期**。
 
@@ -105,8 +105,8 @@ forge-<name>/
 
 1. 终检：`validate_skill.py '<name>' --strict` + checklist.md A-G 逐项过（E 交付打包、G 门禁验收含在其中）
 2. 出包：`python3 '<dsh-skill-dev>/scripts/package_skill.py' '<name目录>'` → `dist/<name>-v<版本>.zip`（脚本强制终校验，硬失败拒包）
-3. 交付消息：zip 路径 + 能力概述 + 安装方式（解压到技能根 / WorkBuddy 导入）+ 测试结果摘要 + 已知边界
-4. 提醒三处绑定：若同名技能已在平台注册（含旧版），上架/改名须同步注册库记录
+3. 交付消息：zip 路径 + 能力概述 + 安装方式（解压到 DSH 发现根 `~/.dsh/skills/` 或项目 `.dsh/skills/`；其它 harness 见 README 安装表）+ 测试结果摘要 + 已知边界
+4. 提醒名称一致性：目录名 == frontmatter name；若宿主另有注册库且同名技能已注册（含旧版），上架/改名须同步注册库记录
 5. 工作区处置：forge-<name>/ 全部阶段产物保留（审计与迭代依据），告知用户可留档或清理
 
 ## 线路二差异速查

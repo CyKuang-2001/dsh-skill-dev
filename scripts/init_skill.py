@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""DSH/WorkBuddy 技能脚手架：一条命令生成天然合规的技能骨架。
+"""DSH 技能脚手架：一条命令生成天然合规的技能骨架。
 
 用法：
     python3 init_skill.py <skill-name> [--type script|instruction] [--desc TEXT]
@@ -8,15 +8,15 @@
     <skill-name>   kebab-case（^[a-z0-9]+(?:-[a-z0-9]+)*$），非此格式会被 slug 化并提示
     --type         script=脚本驱动（含 scripts/ 示例脚本）；instruction=纯指令（默认）
     --desc         frontmatter description 初值（留空则写 TODO 占位，交付前必须改）
-    --path         技能根目录，默认 ~/.workbuddy/skills；也可是项目 .dsh/skills 等
+    --path         技能根目录，默认 ~/.dsh/skills（DSH 用户级发现根）；也可是项目 .dsh/skills 等
     --force        目标已存在时允许覆盖 SKILL.md（其余文件不动）
 
-生成物（目录包形态，DSH 与 WorkBuddy 双兼容）：
+生成物（DSH 目录包形态，兼容主流 harness 的 SKILL.md 约定）：
     <name>/
     ├── SKILL.md              合规 frontmatter + 祈使句正文骨架
     ├── references/spec-note.md  指向 dsh-skill-dev 的规范摘要占位（可删）
     ├── scripts/…             仅 --type script：标准库示例脚本（argparse+退出码）
-    └── 交付说明.md            平台交付模板（版本/执行/依赖/边界/变更记录）
+    └── 交付说明.md            交付说明模板（版本/执行/依赖/边界/变更记录）
 
 脚本生成后立即调用同目录 validate_skill.py 自检（若可导入），保证骨架零告警起步。
 纯 Python 标准库。退出码：0 成功；1 自检未通过；2 参数错误。
@@ -138,7 +138,7 @@ DELIVERY_MD = """# {name} 交付说明
 
 - **交付：** 结果如何呈现（stdout 字段 / 落盘文件 / 对话正文），失败与降级路径（退出码语义）。
 
-- **平台：** 技能名三处强绑定（目录名 = SKILL.md frontmatter name = 注册库 skills.name），改名须三处同步。
+- **一致性：** 目录名 == SKILL.md frontmatter name（DSH 目录包一致性硬约束）；若宿主另有注册库，则目录名 / name / 注册名三处同步。
 
 已知边界：（写清不适用的场景、外部依赖波动、误用风险与防护。）
 
@@ -170,12 +170,12 @@ def title_of(name: str) -> str:
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description="DSH/WorkBuddy 技能脚手架")
+    parser = argparse.ArgumentParser(description="DSH 技能脚手架")
     parser.add_argument("skill_name", help="kebab-case 技能名")
     parser.add_argument("--type", choices=("script", "instruction"), default="instruction",
                         help="script=脚本驱动（带 scripts/ 示例）；instruction=纯指令（默认）")
     parser.add_argument("--desc", default="", help="description 初值（交付前必须打磨）")
-    parser.add_argument("--path", default="", help="技能根目录，默认 ~/.workbuddy/skills")
+    parser.add_argument("--path", default="", help="技能根目录，默认 ~/.dsh/skills（DSH 用户级发现根）")
     parser.add_argument("--force", action="store_true", help="允许覆盖已存在的 SKILL.md")
     parser.add_argument("--source", default="新建（dsh-skill-dev init）", help="交付说明的来源字段")
     args = parser.parse_args(argv)
@@ -189,7 +189,7 @@ def main(argv=None) -> int:
         print(f"提示：技能名 {name!r} 不符合 kebab-case，已自动改为 {fixed!r}", file=sys.stderr)
         name = fixed
 
-    root = Path(args.path).expanduser().resolve() if args.path else Path.home() / ".workbuddy" / "skills"
+    root = Path(args.path).expanduser().resolve() if args.path else Path.home() / ".dsh" / "skills"
     target = root / name
     if (target / "SKILL.md").exists() and not args.force:
         print(f"错误：{target / 'SKILL.md'} 已存在（覆盖请加 --force）", file=sys.stderr)

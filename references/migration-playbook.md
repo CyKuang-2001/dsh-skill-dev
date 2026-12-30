@@ -1,6 +1,6 @@
 # 迁移手册：把已有技能 / 仓库改造成 DSH 合规技能
 
-目标：读入一个「非 DSH 格式」的技能或能力仓库，映射成 DSH + WorkBuddy 能发现、能加载、三处名称绑定的技能包。逐项对照，改完跑 `scripts/validate_skill.py` 确认硬失败为 0。
+目标：读入一个「非 DSH 格式」的技能或能力仓库，映射成 DSH 能发现、能加载、目录名 == frontmatter name 的技能包。逐项对照，改完跑 `scripts/validate_skill.py` 确认硬失败为 0。
 
 ## 0. 先判源类型，再选迁移路径
 
@@ -52,14 +52,14 @@ LICENSE / CHANGELOG             →  保留在包根，或内容并入 交付说
 - **不递归**：源里嵌套的二级 SKILL.md（如 `sub-skill/SKILL.md`）在 DSH 发现不到，要么展平成根的直接子目录，要么改成 references 文档。
 - **纯指令型技能不要硬塞 scripts/**：若源只是知识/规则（如写作规范），迁移成 instruction 型，删空脚本目录。
 
-## 3. 名称三处绑定（WorkBuddy 平台特有，最易漏）
+## 3. 目录名 == name 一致性（DSH 硬约束，最易漏）
 
-**目录名 == SKILL.md frontmatter name == 注册库 skills.name。** 迁移/改名时三处必须同步，否则：注册表按目录发现但按 name 注入，或用户 `@旧名` 找不到。
+**目录名 == SKILL.md frontmatter name**（DSH provider 以目录名定位、以 frontmatter name 校验）。若宿主另有注册库（如 WorkBuddy 的 `skills.name`），则 `目录名 == name == 注册名` 三处同步，否则注册表按目录发现但按 name 注入，或用户 `@旧名` 找不到。
 
 迁移 checklist：
 1. 目录重命名为目标 kebab 名。
 2. `name:` 字段改成同名。
-3. 若是已上架技能改名，同步更新注册库记录（交付说明里标注「改名三处同步」）。
+3. 若宿主有注册库且技能已上架，同步更新注册库记录（交付说明里标注「改名三处同步」）。
 4. 扁平 `<旧名>.md` 若存在，删或一并改名，避免同级竞争。
 
 ## 4. 脚本迁移硬约束

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""DSH/WorkBuddy 技能包交付打包器：校验门禁 + zip 出包，一步完成。
+"""DSH 技能包交付打包器：校验门禁 + zip 出包，一步完成。
 
 用法：
     python3 package_skill.py <技能目录|扁平.md> [--dist DIR] [--name NAME]
@@ -9,8 +9,8 @@
     1) 终校验：同目录 validate_skill.py 的硬校验全量执行；
        默认软告警必须清零（等价 --strict），--relaxed 才放行软告警；
        硬失败>0 → 拒绝出包。
-    2) 出包：zip 根为 <name>/ 目录形态（解压到 ~/.workbuddy/skills/、
-       ~/.dsh/skills/ 等发现根即可被 DSH 目录包发现）。
+    2) 出包：zip 根为 <name>/ 目录形态（解压到 ~/.dsh/skills/ 或项目
+       .dsh/skills/ 等 DSH 发现根即可被目录包发现）。
     3) 命名：<name>-v<版本>.zip；版本取 --version，否则从 交付说明.md
        的「版本：<ver>」解析，再否则 0.0.0。--name 可覆盖注册名
        （仅影响 zip 目录名，不改源文件——改了就是三处绑定破坏，慎用）。
@@ -66,7 +66,7 @@ def resolve_version(skill_dir: Path, override: str | None) -> str:
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description="DSH/WorkBuddy 技能包打包器（校验门禁 + zip）")
+    parser = argparse.ArgumentParser(description="DSH 技能包打包器（校验门禁 + zip）")
     parser.add_argument("target", help="技能目录（含 SKILL.md）或扁平 .md 技能文件")
     parser.add_argument("--dist", default="", help="zip 输出目录，默认 <技能目录同级>/dist")
     parser.add_argument("--name", default="", help="覆盖 zip 内技能名（须 kebab-case；慎用，会破坏三处绑定核对）")
@@ -147,10 +147,10 @@ def main(argv=None) -> int:
     say(f"✓ 已出包 {zip_path}")
     say(f"  技能名 {skill_name} · 版本 {version} · 文件 {len(files_added)} 个 · "
         f"软告警 {len(soft)}{'（--relaxed 放行）' if soft and args.relaxed else ''}")
-    say("  安装：解压到 ~/.workbuddy/skills/ 或 ~/.dsh/skills/（zip 根即 <name>/ 目录）")
+    say("  安装：解压到 ~/.dsh/skills/ 或项目 .dsh/skills/（DSH 发现根，zip 根即 <name>/ 目录）")
     if len(skill_name) and skill_name != (info.get("name") or skill_name):
         say(f"  ⚠ 注意：--name 覆盖（{skill_name}）与 frontmatter name（{info.get('name')}）不一致，"
-            "三处绑定已被打破，注册库需同步")
+            "目录名 == name 一致性已被打破；若宿主有注册库需同步")
     return out({"verdict": "PACKAGED", "path": str(zip_path), "name": skill_name,
                 "version": version, "files": files_added, "soft": len(soft),
                 "soft_relaxed": bool(soft and args.relaxed)}, 0)
